@@ -1,0 +1,11 @@
+*.pyc
+__pycache__/
+*.db
+*.db-journal
+.env
+venv/
+env/
+.vscode/
+.idea/
+*.log
+sales_copilot.db

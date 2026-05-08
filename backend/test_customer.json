@@ -1,0 +1,12 @@
+{
+  "name": "深圳XX科技有限公司",
+  "contact_person": "张经理",
+  "phone": "13800138000",
+  "email": "zhang@example.com",
+  "industry": "汽车",
+  "status": "潜在客户",
+  "estimated_value": 500000,
+  "source": "知乎",
+  "tags": ["AEC-Q100", "失效分析"],
+  "notes": "重点客户"
+}
