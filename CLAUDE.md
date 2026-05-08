@@ -65,6 +65,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 1. 第一次创建文件并写入前半部分
 2. 后续使用追加模式写入剩余内容
 3. 每次写入不超过 100 行代码
+4. 不用每一个功能都写一个md文档总结，只需要记录关键步骤
 """
 ---
 

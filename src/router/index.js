@@ -3,6 +3,7 @@ import Dashboard from '../views/Dashboard.vue'
 import Customers from '../views/Customers.vue'
 import CustomerDetail from '../views/CustomerDetail.vue'
 import Search from '../views/Search.vue'
+import ChatImport from '../views/ChatImport.vue'
 import Leads from '../views/Leads.vue'
 import Cases from '../views/Cases.vue'
 import Settings from '../views/Settings.vue'
@@ -31,6 +32,12 @@ const routes = [
     name: 'Search',
     component: Search,
     meta: { title: '智能搜索' }
+  },
+  {
+    path: '/chat-import',
+    name: 'ChatImport',
+    component: ChatImport,
+    meta: { title: '聊天记录导入' }
   },
   {
     path: '/leads',

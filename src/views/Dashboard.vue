@@ -4,11 +4,14 @@
     <div class="flex items-center justify-between">
       <div>
         <h1 class="text-4xl font-display font-bold text-gray-900 mb-2">
-          早上好，{{ userName }} 👋
+          {{ greeting }}，{{ userName }} 👋
         </h1>
         <p class="text-gray-600">今天是 {{ currentDate }}，让我们开始新的一天</p>
       </div>
-      <button class="glass-card px-6 py-3 hover:shadow-xl transition-all duration-300 flex items-center gap-2 group">
+      <button
+        @click="createNewCustomer"
+        class="glass-card px-6 py-3 hover:shadow-xl transition-all duration-300 flex items-center gap-2 group"
+      >
         <Plus :size="20" class="group-hover:rotate-90 transition-transform duration-300" />
         <span class="font-semibold">新建客户</span>
       </button>
@@ -24,6 +27,7 @@
         :change="stat.change"
         :icon="stat.icon"
         :color="stat.color"
+        :loading="isLoadingStats"
       />
     </div>
 
@@ -38,12 +42,24 @@
             <ArrowRight :size="16" />
           </router-link>
         </div>
-        <div class="space-y-4">
+
+        <div v-if="isLoadingLeads" class="space-y-4">
+          <div v-for="i in 3" :key="i" class="animate-pulse">
+            <div class="h-24 bg-gray-200 rounded-xl"></div>
+          </div>
+        </div>
+
+        <div v-else-if="todayLeads.length > 0" class="space-y-4">
           <LeadCard
             v-for="lead in todayLeads"
             :key="lead.id"
             :lead="lead"
           />
+        </div>
+
+        <div v-else class="text-center py-12">
+          <Sparkles :size="48" class="mx-auto text-gray-300 mb-3" />
+          <p class="text-gray-500">今天还没有新线索</p>
         </div>
       </div>
 
@@ -53,39 +69,94 @@
           <h2 class="text-2xl font-display font-semibold text-gray-900">待跟进</h2>
           <Bell :size="20" class="text-accent-500" />
         </div>
-        <div class="space-y-3">
+
+        <div v-if="isLoadingFollowUps" class="space-y-3">
+          <div v-for="i in 3" :key="i" class="animate-pulse">
+            <div class="h-20 bg-gray-200 rounded-xl"></div>
+          </div>
+        </div>
+
+        <div v-else-if="followUps.length > 0" class="space-y-3">
           <FollowUpCard
             v-for="followUp in followUps"
             :key="followUp.id"
             :followUp="followUp"
           />
         </div>
+
+        <div v-else class="text-center py-12">
+          <CheckCircle :size="48" class="mx-auto text-gray-300 mb-3" />
+          <p class="text-gray-500">暂无待跟进事项</p>
+        </div>
       </div>
     </div>
 
-    <!-- Recent Activity -->
+    <!-- Recent Customers -->
     <div class="glass-card p-6">
-      <h2 class="text-2xl font-display font-semibold text-gray-900 mb-6">最近活动</h2>
-      <div class="space-y-4">
-        <ActivityItem
-          v-for="activity in recentActivities"
-          :key="activity.id"
-          :activity="activity"
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-2xl font-display font-semibold text-gray-900">最近客户</h2>
+        <router-link to="/customers" class="text-primary-600 hover:text-primary-700 font-semibold text-sm flex items-center gap-1">
+          查看全部
+          <ArrowRight :size="16" />
+        </router-link>
+      </div>
+
+      <div v-if="isLoadingCustomers" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div v-for="i in 6" :key="i" class="animate-pulse">
+          <div class="h-32 bg-gray-200 rounded-xl"></div>
+        </div>
+      </div>
+
+      <div v-else-if="recentCustomers.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <CustomerCard
+          v-for="customer in recentCustomers"
+          :key="customer.id"
+          :customer="customer"
+          @click="viewCustomer(customer.id)"
         />
+      </div>
+
+      <div v-else class="text-center py-12">
+        <Users :size="48" class="mx-auto text-gray-300 mb-3" />
+        <p class="text-gray-500">还没有客户数据</p>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { Plus, ArrowRight, Bell, TrendingUp, Users, Target, Sparkles } from 'lucide-vue-next'
+import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import {
+  Plus,
+  ArrowRight,
+  Bell,
+  TrendingUp,
+  Users,
+  Target,
+  Sparkles,
+  CheckCircle
+} from 'lucide-vue-next'
 import StatCard from '../components/StatCard.vue'
 import LeadCard from '../components/LeadCard.vue'
 import FollowUpCard from '../components/FollowUpCard.vue'
-import ActivityItem from '../components/ActivityItem.vue'
+import CustomerCard from '../components/CustomerCard.vue'
+
+const router = useRouter()
 
 const userName = '销售顾问'
+const isLoadingStats = ref(true)
+const isLoadingLeads = ref(true)
+const isLoadingFollowUps = ref(true)
+const isLoadingCustomers = ref(true)
+
+const greeting = computed(() => {
+  const hour = new Date().getHours()
+  if (hour < 12) return '早上好'
+  if (hour < 18) return '下午好'
+  return '晚上好'
+})
+
 const currentDate = computed(() => {
   const date = new Date()
   return date.toLocaleDateString('zh-CN', {
@@ -96,109 +167,151 @@ const currentDate = computed(() => {
   })
 })
 
-const stats = [
+const stats = ref([
   {
     label: '总客户数',
-    value: '128',
-    change: '+12%',
+    value: '0',
+    change: '+0%',
     icon: Users,
     color: 'primary'
   },
   {
     label: '本月新增',
-    value: '24',
-    change: '+8%',
+    value: '0',
+    change: '+0%',
     icon: TrendingUp,
     color: 'secondary'
   },
   {
     label: '待跟进',
-    value: '15',
-    change: '-3',
+    value: '0',
+    change: '0',
     icon: Target,
     color: 'accent'
   },
   {
     label: '今日线索',
-    value: '8',
-    change: '+5',
+    value: '0',
+    change: '+0',
     icon: Sparkles,
     color: 'primary'
   }
-]
-
-const todayLeads = ref([
-  {
-    id: 1,
-    source: '知乎',
-    title: '某芯片引脚发黑是怎么回事？',
-    user: '张工',
-    time: '2小时前',
-    tags: ['失效分析', '芯片'],
-    priority: 'high'
-  },
-  {
-    id: 2,
-    source: '招投标',
-    title: '某汽车主机厂零部件可靠性测试服务采购',
-    user: '采购部',
-    time: '5小时前',
-    tags: ['招投标', '汽车'],
-    priority: 'high'
-  },
-  {
-    id: 3,
-    source: '小红书',
-    title: '推荐靠谱的AEC-Q100检测机构',
-    user: '李经理',
-    time: '8小时前',
-    tags: ['AEC-Q100', '认证'],
-    priority: 'medium'
-  }
 ])
 
-const followUps = ref([
-  {
-    id: 1,
-    customer: '深圳XX科技',
-    action: '发送报价单',
-    dueDate: '今天',
-    priority: 'high'
-  },
-  {
-    id: 2,
-    customer: '上海YY电子',
-    action: '电话回访',
-    dueDate: '明天',
-    priority: 'medium'
-  },
-  {
-    id: 3,
-    customer: '北京ZZ汽车',
-    action: '提交技术方案',
-    dueDate: '本周五',
-    priority: 'medium'
-  }
-])
+const todayLeads = ref([])
+const followUps = ref([])
+const recentCustomers = ref([])
 
-const recentActivities = ref([
-  {
-    id: 1,
-    type: 'message',
-    content: '收到来自"深圳XX科技"的微信消息',
-    time: '10分钟前'
-  },
-  {
-    id: 2,
-    type: 'quote',
-    content: '为"上海YY电子"创建了新报价单',
-    time: '1小时前'
-  },
-  {
-    id: 3,
-    type: 'meeting',
-    content: '完成与"北京ZZ汽车"的线上会议',
-    time: '3小时前'
+onMounted(async () => {
+  await Promise.all([
+    loadStats(),
+    loadTodayLeads(),
+    loadFollowUps(),
+    loadRecentCustomers()
+  ])
+})
+
+const loadStats = async () => {
+  isLoadingStats.value = true
+  try {
+    const customersResponse = await fetch('http://localhost:8000/api/v1/customers')
+    if (customersResponse.ok) {
+      const customers = await customersResponse.json()
+      stats.value[0].value = customers.length.toString()
+
+      const thisMonth = new Date().getMonth()
+      const thisYear = new Date().getFullYear()
+      const thisMonthCustomers = customers.filter(c => {
+        const createdDate = new Date(c.created_at)
+        return createdDate.getMonth() === thisMonth && createdDate.getFullYear() === thisYear
+      })
+      stats.value[1].value = thisMonthCustomers.length.toString()
+
+      const followingCustomers = customers.filter(c => c.status === '跟进中')
+      stats.value[2].value = followingCustomers.length.toString()
+    }
+
+    const leadsResponse = await fetch('http://localhost:8000/api/v1/leads')
+    if (leadsResponse.ok) {
+      const leads = await leadsResponse.json()
+      const today = new Date().toDateString()
+      const todayLeadsCount = leads.filter(l => {
+        const leadDate = new Date(l.created_at).toDateString()
+        return leadDate === today
+      })
+      stats.value[3].value = todayLeadsCount.length.toString()
+    }
+  } catch (error) {
+    console.error('Failed to load stats:', error)
+  } finally {
+    isLoadingStats.value = false
   }
-])
+}
+
+const loadTodayLeads = async () => {
+  isLoadingLeads.value = true
+  try {
+    const response = await fetch('http://localhost:8000/api/v1/leads')
+    if (response.ok) {
+      const leads = await response.json()
+      const today = new Date().toDateString()
+      todayLeads.value = leads
+        .filter(l => new Date(l.created_at).toDateString() === today)
+        .slice(0, 5)
+    }
+  } catch (error) {
+    console.error('Failed to load today leads:', error)
+  } finally {
+    isLoadingLeads.value = false
+  }
+}
+
+const loadFollowUps = async () => {
+  isLoadingFollowUps.value = true
+  try {
+    const response = await fetch('http://localhost:8000/api/v1/customers')
+    if (response.ok) {
+      const customers = await response.json()
+      followUps.value = customers
+        .filter(c => c.status === '跟进中')
+        .slice(0, 5)
+        .map(c => ({
+          id: c.id,
+          customer: c.name,
+          action: '跟进客户',
+          dueDate: '待定',
+          priority: 'medium'
+        }))
+    }
+  } catch (error) {
+    console.error('Failed to load follow-ups:', error)
+  } finally {
+    isLoadingFollowUps.value = false
+  }
+}
+
+const loadRecentCustomers = async () => {
+  isLoadingCustomers.value = true
+  try {
+    const response = await fetch('http://localhost:8000/api/v1/customers')
+    if (response.ok) {
+      const customers = await response.json()
+      recentCustomers.value = customers
+        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+        .slice(0, 6)
+    }
+  } catch (error) {
+    console.error('Failed to load recent customers:', error)
+  } finally {
+    isLoadingCustomers.value = false
+  }
+}
+
+const createNewCustomer = () => {
+  router.push('/customers?action=create')
+}
+
+const viewCustomer = (customerId) => {
+  router.push(`/customers/${customerId}`)
+}
 </script>

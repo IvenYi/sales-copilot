@@ -15,11 +15,23 @@
         </router-view>
       </main>
     </div>
+
+    <!-- Setup Wizard -->
+    <SetupWizard @complete="handleSetupComplete" @skip="handleSetupSkip" />
   </div>
 </template>
 
 <script setup>
 import Sidebar from './components/Sidebar.vue'
+import SetupWizard from './components/SetupWizard.vue'
+
+const handleSetupComplete = () => {
+  console.log('Setup completed successfully')
+}
+
+const handleSetupSkip = () => {
+  console.log('Setup skipped')
+}
 </script>
 
 <style scoped>

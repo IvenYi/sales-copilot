@@ -3,7 +3,111 @@
     <!-- Header -->
     <div>
       <h1 class="text-4xl font-display font-bold text-gray-900 mb-2">系统设置</h1>
-      <p class="text-gray-600">配置微信同步、数据管理等功能</p>
+      <p class="text-gray-600">配置 AI 功能和微信同步</p>
+    </div>
+
+    <!-- API Key Configuration (Most Important) -->
+    <div class="glass-card p-8">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
+          <Sparkles :size="24" class="text-purple-600" />
+        </div>
+        <div>
+          <h2 class="text-2xl font-display font-semibold text-gray-900">AI 智能配置</h2>
+          <p class="text-sm text-gray-600">配置 DeepSeek API 以启用智能搜索功能</p>
+        </div>
+      </div>
+
+      <!-- Configuration Status -->
+      <div v-if="configStatus" class="mb-6 p-4 rounded-xl" :class="configStatus.configured ? 'bg-green-50 border border-green-200' : 'bg-yellow-50 border border-yellow-200'">
+        <div class="flex items-center gap-3">
+          <component :is="configStatus.configured ? CheckCircle : AlertCircle" :size="20" :class="configStatus.configured ? 'text-green-600' : 'text-yellow-600'" />
+          <div>
+            <p class="font-semibold" :class="configStatus.configured ? 'text-green-900' : 'text-yellow-900'">
+              {{ configStatus.configured ? 'API Key 已配置' : 'API Key 未配置' }}
+            </p>
+            <p class="text-sm" :class="configStatus.configured ? 'text-green-700' : 'text-yellow-700'">
+              {{ configStatus.configured ? `当前 Key: ${configStatus.preview}` : '请输入 DeepSeek API Key 以启用智能功能' }}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- API Key Input -->
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">
+            DeepSeek API Key
+            <span class="text-red-500">*</span>
+          </label>
+          <div class="flex gap-3">
+            <input
+              v-model="apiKeyInput"
+              :type="showApiKey ? 'text' : 'password'"
+              placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              class="flex-1 px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none transition-all"
+              :disabled="isTesting || isSaving"
+            />
+            <button
+              @click="showApiKey = !showApiKey"
+              class="px-4 py-3 border border-gray-200 rounded-xl hover:bg-gray-50 transition-all"
+              :disabled="isTesting || isSaving"
+            >
+              <component :is="showApiKey ? EyeOff : Eye" :size="18" />
+            </button>
+          </div>
+          <p class="text-xs text-gray-500 mt-2">
+            在 <a href="https://platform.deepseek.com/api_keys" target="_blank" class="text-primary-600 hover:underline">DeepSeek 官网</a> 获取 API Key
+          </p>
+        </div>
+
+        <!-- Test Result -->
+        <div v-if="testResult" class="p-4 rounded-xl" :class="testResult.valid ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'">
+          <div class="flex items-center gap-3">
+            <component :is="testResult.valid ? CheckCircle : XCircle" :size="20" :class="testResult.valid ? 'text-green-600' : 'text-red-600'" />
+            <p :class="testResult.valid ? 'text-green-900' : 'text-red-900'">
+              {{ testResult.message }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex gap-3">
+          <button
+            @click="testApiKey"
+            :disabled="!apiKeyInput || isTesting || isSaving"
+            class="px-6 py-3 border border-primary-500 text-primary-600 rounded-xl hover:bg-primary-50 transition-all font-semibold flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <component :is="isTesting ? RefreshCw : Zap" :size="18" :class="{ 'animate-spin': isTesting }" />
+            <span>{{ isTesting ? '测试中...' : '测试连接' }}</span>
+          </button>
+          <button
+            @click="saveApiKey"
+            :disabled="!apiKeyInput || isTesting || isSaving || (testResult && !testResult.valid)"
+            class="px-8 py-3 bg-gradient-to-r from-primary-500 to-accent-500 text-white rounded-xl hover:shadow-lg transition-all font-semibold flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <component :is="isSaving ? RefreshCw : Save" :size="18" :class="{ 'animate-spin': isSaving }" />
+            <span>{{ isSaving ? '保存中...' : '保存配置' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Help Text -->
+      <div class="mt-6 p-4 rounded-xl bg-blue-50 border border-blue-200">
+        <div class="flex gap-3">
+          <Info :size="20" class="text-blue-600 flex-shrink-0 mt-0.5" />
+          <div class="text-sm text-blue-900">
+            <p class="font-semibold mb-1">如何获取 API Key？</p>
+            <ol class="list-decimal list-inside space-y-1 text-blue-800">
+              <li>访问 <a href="https://platform.deepseek.com" target="_blank" class="underline">DeepSeek 官网</a></li>
+              <li>注册并登录账号</li>
+              <li>进入"API Keys"页面</li>
+              <li>点击"创建新的 API Key"</li>
+              <li>复制生成的 Key 并粘贴到上方输入框</li>
+            </ol>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- WeChat Sync Settings -->
@@ -19,7 +123,7 @@
       </div>
 
       <!-- Sync Directory -->
-      <div class="space-y-4 mb-6">
+      <div class="space-y-4">
         <div>
           <label class="block text-sm font-semibold text-gray-700 mb-2">
             同步目录
@@ -32,7 +136,6 @@
               class="flex-1 px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none transition-all"
             />
             <button
-              @click="selectDirectory"
               class="px-6 py-3 border border-gray-200 rounded-xl hover:bg-gray-50 transition-all flex items-center gap-2"
             >
               <FolderOpen :size="18" />
@@ -44,272 +147,252 @@
           </p>
         </div>
 
-        <!-- Auto Sync Toggle -->
-        <div class="flex items-center justify-between p-4 rounded-xl bg-gray-50">
-          <div>
-            <p class="font-semibold text-gray-900">自动同步</p>
-            <p class="text-sm text-gray-600">检测到新文件时自动导入</p>
-          </div>
+        <div class="flex gap-3">
           <button
-            @click="autoSync = !autoSync"
-            :class="toggleClass"
+            @click="saveSyncDirectory"
+            :disabled="isSaving || isSyncing"
+            class="px-6 py-3 bg-gradient-to-r from-primary-500 to-accent-500 text-white rounded-xl hover:shadow-lg transition-all font-semibold flex items-center gap-2 disabled:opacity-50"
           >
-            <div :class="toggleButtonClass"></div>
+            <Save :size="18" />
+            <span>保存同步目录</span>
+          </button>
+          <button
+            @click="syncNow"
+            :disabled="isSyncing || !syncDirectory"
+            class="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-xl hover:shadow-lg transition-all font-semibold flex items-center gap-2 disabled:opacity-50"
+          >
+            <component :is="isSyncing ? RefreshCw : RefreshCw" :size="18" :class="{ 'animate-spin': isSyncing }" />
+            <span>{{ isSyncing ? '同步中...' : '立即同步' }}</span>
           </button>
         </div>
 
-        <!-- Sync Interval -->
-        <div v-if="autoSync">
-          <label class="block text-sm font-semibold text-gray-700 mb-2">
-            同步间隔
-          </label>
-          <select
-            v-model="syncInterval"
-            class="px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none transition-all"
-          >
-            <option value="5">每5分钟</option>
-            <option value="15">每15分钟</option>
-            <option value="30">每30分钟</option>
-            <option value="60">每小时</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Manual Sync Button -->
-      <div class="flex gap-3">
-        <button
-          @click="handleManualSync"
-          :disabled="isSyncing"
-          class="px-8 py-4 bg-gradient-to-r from-primary-500 to-accent-500 text-white rounded-xl hover:shadow-lg transition-all font-semibold flex items-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <RefreshCw :size="20" :class="{ 'animate-spin': isSyncing }" />
-          <span>{{ isSyncing ? '同步中...' : '立即同步' }}</span>
-        </button>
-        <button
-          class="px-6 py-4 border border-gray-200 rounded-xl hover:bg-gray-50 transition-all flex items-center gap-2"
-        >
-          <Download :size="18" />
-          <span>下载 WeChatMsg 工具</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Sync History -->
-    <div class="glass-card p-8">
-      <h2 class="text-2xl font-display font-semibold text-gray-900 mb-6">同步历史</h2>
-
-      <div class="space-y-3">
-        <div
-          v-for="record in syncHistory"
-          :key="record.id"
-          class="flex items-center justify-between p-4 rounded-xl hover:bg-white/60 transition-all"
-        >
-          <div class="flex items-center gap-4">
-            <div :class="syncStatusIconClass(record.status)">
-              <component :is="getSyncStatusIcon(record.status)" :size="16" />
-            </div>
-            <div>
-              <p class="font-semibold text-gray-900">{{ record.description }}</p>
-              <p class="text-sm text-gray-600">{{ record.time }}</p>
+        <!-- Sync Result -->
+        <div v-if="syncResult" class="mt-4 p-4 rounded-xl" :class="syncResult.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'">
+          <div class="flex items-start gap-3">
+            <component :is="syncResult.success ? CheckCircle : XCircle" :size="20" :class="syncResult.success ? 'text-green-600' : 'text-red-600'" class="flex-shrink-0 mt-0.5" />
+            <div class="flex-1">
+              <p class="font-semibold" :class="syncResult.success ? 'text-green-900' : 'text-red-900'">
+                {{ syncResult.success ? '同步完成！' : '同步失败' }}
+              </p>
+              <div v-if="syncResult.success" class="text-sm text-green-800 mt-2 space-y-1">
+                <p>扫描文件: {{ syncResult.total_files }} 个</p>
+                <p>处理成功: {{ syncResult.processed_files }} 个</p>
+                <p>导入消息: {{ syncResult.total_imported }} 条</p>
+                <p>跳过消息: {{ syncResult.total_skipped }} 条（已存在）</p>
+                <div v-if="syncResult.failed_files && syncResult.failed_files.length > 0" class="mt-2">
+                  <p class="text-red-700 font-semibold">失败文件:</p>
+                  <ul class="list-disc list-inside">
+                    <li v-for="(fail, idx) in syncResult.failed_files" :key="idx" class="text-red-600">
+                      {{ fail.file }}: {{ fail.error }}
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <p v-else class="text-sm text-red-800 mt-1">{{ syncResult.message }}</p>
             </div>
           </div>
-          <div class="text-right">
-            <p class="text-sm font-semibold text-gray-900">{{ record.count }} 条记录</p>
-            <p class="text-xs text-gray-500">{{ record.duration }}</p>
-          </div>
         </div>
       </div>
     </div>
 
-    <!-- Data Management -->
-    <div class="glass-card p-8">
-      <div class="flex items-center gap-3 mb-6">
-        <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
-          <Database :size="24" class="text-blue-600" />
-        </div>
-        <div>
-          <h2 class="text-2xl font-display font-semibold text-gray-900">数据管理</h2>
-          <p class="text-sm text-gray-600">管理本地数据和缓存</p>
-        </div>
+    <!-- Success Toast -->
+    <Transition name="slide-up">
+      <div v-if="showSuccessToast" class="fixed bottom-8 right-8 bg-green-500 text-white px-6 py-4 rounded-xl shadow-lg flex items-center gap-3">
+        <CheckCircle :size="20" />
+        <span class="font-semibold">配置保存成功！</span>
       </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="p-4 rounded-xl bg-gray-50">
-          <p class="text-sm text-gray-600 mb-1">数据库大小</p>
-          <p class="text-2xl font-display font-bold text-gray-900">128 MB</p>
-        </div>
-        <div class="p-4 rounded-xl bg-gray-50">
-          <p class="text-sm text-gray-600 mb-1">聊天记录</p>
-          <p class="text-2xl font-display font-bold text-gray-900">2,456 条</p>
-        </div>
-        <div class="p-4 rounded-xl bg-gray-50">
-          <p class="text-sm text-gray-600 mb-1">文件缓存</p>
-          <p class="text-2xl font-display font-bold text-gray-900">342 MB</p>
-        </div>
-      </div>
-
-      <div class="flex gap-3 mt-6">
-        <button class="px-6 py-3 border border-gray-200 rounded-xl hover:bg-gray-50 transition-all flex items-center gap-2">
-          <Download :size="18" />
-          <span>导出数据</span>
-        </button>
-        <button class="px-6 py-3 border border-red-200 text-red-600 rounded-xl hover:bg-red-50 transition-all flex items-center gap-2">
-          <Trash2 :size="18" />
-          <span>清除缓存</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- AI Settings -->
-    <div class="glass-card p-8">
-      <div class="flex items-center gap-3 mb-6">
-        <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
-          <Sparkles :size="24" class="text-purple-600" />
-        </div>
-        <div>
-          <h2 class="text-2xl font-display font-semibold text-gray-900">AI 配置</h2>
-          <p class="text-sm text-gray-600">配置语义搜索和智能功能</p>
-        </div>
-      </div>
-
-      <div class="space-y-4">
-        <div>
-          <label class="block text-sm font-semibold text-gray-700 mb-2">
-            AI 模型选择
-          </label>
-          <select
-            v-model="aiModel"
-            class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none transition-all"
-          >
-            <option value="deepseek-v4">DeepSeek V4（推荐）</option>
-            <option value="deepseek-v3">DeepSeek V3</option>
-            <option value="qwen">通义千问</option>
-            <option value="kimi">Kimi</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-sm font-semibold text-gray-700 mb-2">
-            API Key
-          </label>
-          <input
-            v-model="apiKey"
-            type="password"
-            placeholder="输入 API Key"
-            class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none transition-all"
-          />
-          <p class="text-xs text-gray-500 mt-2">
-            API Key 将加密存储在本地
-          </p>
-        </div>
-      </div>
-
-      <button class="mt-6 px-6 py-3 bg-gradient-to-r from-primary-500 to-accent-500 text-white rounded-xl hover:shadow-lg transition-all font-semibold">
-        保存配置
-      </button>
-    </div>
+    </Transition>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import {
+  Sparkles,
   MessageSquare,
   FolderOpen,
-  RefreshCw,
-  Download,
-  Database,
-  Trash2,
-  Sparkles,
+  Save,
+  Eye,
+  EyeOff,
   CheckCircle,
   XCircle,
-  Clock
+  AlertCircle,
+  Info,
+  Zap,
+  RefreshCw
 } from 'lucide-vue-next'
 
+const apiKeyInput = ref('')
+const showApiKey = ref(false)
 const syncDirectory = ref('D:\\微信备份\\')
-const autoSync = ref(false)
-const syncInterval = ref('15')
+const isTesting = ref(false)
+const isSaving = ref(false)
 const isSyncing = ref(false)
-const aiModel = ref('deepseek-v4')
-const apiKey = ref('')
+const testResult = ref(null)
+const configStatus = ref(null)
+const syncResult = ref(null)
+const showSuccessToast = ref(false)
 
-const syncHistory = ref([
-  {
-    id: 1,
-    status: 'success',
-    description: '手动同步完成',
-    time: '2024-05-08 14:30',
-    count: 156,
-    duration: '2分15秒'
-  },
-  {
-    id: 2,
-    status: 'success',
-    description: '自动同步完成',
-    time: '2024-05-08 10:00',
-    count: 89,
-    duration: '1分32秒'
-  },
-  {
-    id: 3,
-    status: 'failed',
-    description: '同步失败：目录不存在',
-    time: '2024-05-07 18:45',
-    count: 0,
-    duration: '-'
+// Load current settings on mount
+onMounted(async () => {
+  await loadSettings()
+})
+
+const loadSettings = async () => {
+  try {
+    const response = await fetch('http://localhost:8000/api/v1/settings')
+    if (response.ok) {
+      const data = await response.json()
+      configStatus.value = {
+        configured: data.deepseek_api_key_configured,
+        preview: data.deepseek_api_key_preview
+      }
+      if (data.wechat_sync_directory) {
+        syncDirectory.value = data.wechat_sync_directory
+      }
+    }
+  } catch (error) {
+    console.error('Failed to load settings:', error)
   }
-])
-
-const toggleClass = computed(() => {
-  return autoSync.value
-    ? 'w-14 h-8 rounded-full bg-primary-500 relative cursor-pointer transition-all'
-    : 'w-14 h-8 rounded-full bg-gray-300 relative cursor-pointer transition-all'
-})
-
-const toggleButtonClass = computed(() => {
-  return autoSync.value
-    ? 'w-6 h-6 rounded-full bg-white absolute top-1 right-1 transition-all'
-    : 'w-6 h-6 rounded-full bg-white absolute top-1 left-1 transition-all'
-})
-
-const selectDirectory = () => {
-  // 这里将来会调用 Electron 的文件选择对话框
-  alert('文件选择功能需要后端支持，将在下一版本实现')
 }
 
-const handleManualSync = async () => {
-  isSyncing.value = true
+const testApiKey = async () => {
+  if (!apiKeyInput.value) return
 
-  // 模拟同步过程
-  setTimeout(() => {
-    isSyncing.value = false
-    syncHistory.value.unshift({
-      id: Date.now(),
-      status: 'success',
-      description: '手动同步完成',
-      time: new Date().toLocaleString('zh-CN'),
-      count: Math.floor(Math.random() * 200) + 50,
-      duration: `${Math.floor(Math.random() * 3) + 1}分${Math.floor(Math.random() * 60)}秒`
+  isTesting.value = true
+  testResult.value = null
+
+  try {
+    const response = await fetch(`http://localhost:8000/api/v1/settings/test-api-key?api_key=${encodeURIComponent(apiKeyInput.value)}`, {
+      method: 'POST'
     })
-  }, 3000)
+    const data = await response.json()
+    testResult.value = data
+  } catch (error) {
+    testResult.value = {
+      valid: false,
+      message: '测试失败：无法连接到服务器'
+    }
+  } finally {
+    isTesting.value = false
+  }
 }
 
-const syncStatusIconClass = (status) => {
-  const baseClass = 'w-8 h-8 rounded-lg flex items-center justify-center'
-  const colorMap = {
-    success: 'bg-green-100 text-green-600',
-    failed: 'bg-red-100 text-red-600',
-    pending: 'bg-yellow-100 text-yellow-600'
+const saveApiKey = async () => {
+  if (!apiKeyInput.value) return
+
+  isSaving.value = true
+
+  try {
+    const response = await fetch('http://localhost:8000/api/v1/settings', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        deepseek_api_key: apiKeyInput.value
+      })
+    })
+
+    if (response.ok) {
+      showSuccessToast.value = true
+      setTimeout(() => {
+        showSuccessToast.value = false
+      }, 3000)
+
+      // Reload settings
+      await loadSettings()
+
+      // Clear input
+      apiKeyInput.value = ''
+      testResult.value = null
+    } else {
+      alert('保存失败，请重试')
+    }
+  } catch (error) {
+    alert('保存失败：无法连接到服务器')
+  } finally {
+    isSaving.value = false
   }
-  return `${baseClass} ${colorMap[status]}`
 }
 
-const getSyncStatusIcon = (status) => {
-  const iconMap = {
-    success: CheckCircle,
-    failed: XCircle,
-    pending: Clock
+const saveSyncDirectory = async () => {
+  isSaving.value = true
+
+  try {
+    const response = await fetch('http://localhost:8000/api/v1/settings', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        wechat_sync_directory: syncDirectory.value
+      })
+    })
+
+    if (response.ok) {
+      showSuccessToast.value = true
+      setTimeout(() => {
+        showSuccessToast.value = false
+      }, 3000)
+    } else {
+      alert('保存失败，请重试')
+    }
+  } catch (error) {
+    alert('保存失败：无法连接到服务器')
+  } finally {
+    isSaving.value = false
   }
-  return iconMap[status]
+}
+
+const syncNow = async () => {
+  if (!syncDirectory.value) {
+    alert('请先配置同步目录')
+    return
+  }
+
+  isSyncing.value = true
+  syncResult.value = null
+
+  try {
+    const response = await fetch('http://localhost:8000/api/v1/chats/sync', {
+      method: 'POST'
+    })
+
+    if (response.ok) {
+      const data = await response.json()
+      syncResult.value = data
+    } else {
+      const error = await response.json()
+      syncResult.value = {
+        success: false,
+        message: error.detail || '同步失败'
+      }
+    }
+  } catch (error) {
+    syncResult.value = {
+      success: false,
+      message: '网络错误，请检查后端服务'
+    }
+  } finally {
+    isSyncing.value = false
+  }
 }
 </script>
+
+<style scoped>
+.slide-up-enter-active,
+.slide-up-leave-active {
+  transition: all 0.3s ease;
+}
+
+.slide-up-enter-from {
+  transform: translateY(100px);
+  opacity: 0;
+}
+
+.slide-up-leave-to {
+  transform: translateY(100px);
+  opacity: 0;
+}
+</style>
